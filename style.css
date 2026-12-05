@@ -1,0 +1,261 @@
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #ffffff;
+  color: #000000;
+  line-height: 1.7;
+}
+
+/* 상단 메뉴 */
+header {
+  padding: 20px 8%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #14213d;
+  color: #ffffff;
+}
+
+header strong {
+  font-size: 22px;
+}
+
+nav a {
+  color: #ffffff;
+  text-decoration: none;
+  margin-left: 20px;
+}
+
+nav a:hover {
+  color: #cccccc;
+}
+
+/* 메인 소개 */
+.hero {
+  padding: 120px 8%;
+  text-align: center;
+  background: #ffffff;
+  color: #000000;
+}
+
+.hero h1 {
+  font-size: clamp(32px, 6vw, 54px);
+  margin-bottom: 12px;
+}
+
+.hero span {
+  color: #000000;
+}
+
+.hero p {
+  color: #000000;
+}
+
+/* 공통 섹션 */
+section {
+  padding: 75px 24px;
+  background: #ffffff;
+  color: #000000;
+}
+
+.content {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+h2 {
+  margin-bottom: 25px;
+  font-size: 26px;
+  color: #000000;
+}
+
+.card {
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #dddddd;
+  border-radius: 14px;
+  padding: 28px;
+  margin-bottom: 20px;
+}
+
+/* Skills */
+.skills {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.skills span {
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #000000;
+  padding: 8px 18px;
+  border-radius: 20px;
+  transition: background-color 0.3s ease,
+              color 0.3s ease;
+  cursor: default;
+}
+
+.skills span:hover {
+  background: #000000;
+  color: #ffffff;
+}
+
+/* Contact */
+#contact a {
+  color: #000000;
+}
+
+#contact a:hover {
+  color: #555555;
+}
+
+.contact-row {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+/* GitHub 주소 복사 버튼 */
+.copy-btn {
+  padding: 7px 15px;
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #000000;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.3s ease,
+              color 0.3s ease;
+}
+
+.copy-btn:hover {
+  background: #000000;
+  color: #ffffff;
+}
+
+/* 스크롤 애니메이션 */
+@media (prefers-reduced-motion: no-preference) {
+  .js-reveal .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s ease,
+                transform 0.8s ease;
+  }
+
+  .js-reveal .reveal.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 맨 위로 이동 버튼 */
+#topBtn {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  width: 48px;
+  height: 48px;
+  background: #14213d;
+  color: #ffffff;
+  border: none;
+  border-radius: 50%;
+  font-size: 24px;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s ease,
+              background-color 0.3s ease,
+              visibility 0.3s ease;
+  z-index: 1000;
+}
+
+#topBtn.show {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+#topBtn:hover {
+  background: #000000;
+}
+
+/* 하단 영역 */
+footer {
+  text-align: center;
+  padding: 30px;
+  border-top: 1px solid #dddddd;
+  background: #ffffff;
+  color: #000000;
+}
+
+/* 모바일 화면 */
+@media (max-width: 600px) {
+  header {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  nav a {
+    margin: 0 8px;
+  }
+
+  section {
+    padding: 55px 20px;
+  }
+
+  .contact-row {
+    align-items: flex-start;
+  }
+
+  #topBtn {
+    right: 20px;
+    bottom: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* 기술 스택 탐색 */
+.skill-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.skill-controls input, .skill-controls select, .skill-controls button {
+  font: inherit;
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #999999;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.skill-controls input { flex: 1 1 200px; min-width: 0; }
+.skill-controls button { cursor: pointer; }
+.skill-controls button:hover { background: #14213d; color: #ffffff; }
+.skill-controls :focus-visible { outline: 2px solid #14213d; outline-offset: 3px; }
+#skillCount { color: #555555; font-size: 14px; margin: 14px 0 0; }
+#skillEmpty { color: #555555; }
