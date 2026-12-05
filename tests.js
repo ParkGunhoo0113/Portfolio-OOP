@@ -7,10 +7,10 @@ function assertThrows(action) {
   try { action(); } catch (error) { rejected = true; }
   assert(rejected, "잘못된 요청이 거부되지 않았습니다.");
 }
-function createManager() {
-  return new SkillManager([new Skill("Python", "Programming"), new Skill("CSS", "Web")]);
-}
-function names(skills) { return skills.map(skill => skill.name).join(", "); }
+function makeSkill(name, category = 'programming') { return new Skill(name, category, {ko:'한국어 설명',en:'English description'}); }
+function createManager() { return new SkillManager([makeSkill('Python'),makeSkill('CSS','web')]); }
+function names(skills) { return skills.map(skill => skill.name).join(', '); }
+function memoryStorage() { const data = new Map(); return {getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)}; }
 
 async function runTests() {
   const results = document.getElementById("results");
@@ -29,72 +29,51 @@ async function runTests() {
     results.appendChild(item);
   }
 
-  await test("정상 등록 및 공백 정리", () => {
-    const manager = createManager();
-    manager.add(new Skill(" Java ", "Programming"));
-    const actual = names(manager.getAll());
-    assert(actual === "Python, CSS, Java", actual);
-    return actual;
+  await test('정상 등록 및 공백 정리', () => {
+    const manager = createManager(); manager.add(makeSkill(' Java '));
+    assert(names(manager.getAll()) === 'Python, CSS, Java','등록 결과 오류'); return names(manager.getAll());
   });
-  await test("빈 이름과 잘못된 카테고리 거부", () => {
+  await test('필수 정보, 분류, 번역 누락 거부', () => {
     const manager = createManager();
-    assertThrows(() => manager.add(new Skill("   ", "Web")));
-    assertThrows(() => manager.add(new Skill("Java", "Invalid")));
-    assert(manager.getAll().length === 2, "원본 목록 변경");
-    return "두 요청 거부, 기존 2개 유지";
+    assertThrows(() => manager.add(makeSkill(' '))); assertThrows(() => makeSkill('Java','invalid'));
+    assertThrows(() => new Skill('Java','programming',{ko:'설명'}));
+    assert(manager.getAll().length === 2,'원본 변경'); return '잘못된 3개 요청 거부, 기존 목록 유지';
   });
-  await test("대소문자가 다른 중복 등록 거부", () => {
-    const manager = createManager();
-    assertThrows(() => manager.add(new Skill(" python ", "Programming")));
-    assert(names(manager.getAll()) === "Python, CSS", "원본 목록 변경");
-    return "중복 거부, Python, CSS 유지";
+  await test('중복 기술 거부와 원본 보호', () => {
+    const manager = createManager(); assertThrows(() => manager.add(makeSkill(' python ')));
+    manager.getAll().pop(); assert(names(manager.getAll()) === 'Python, CSS','원본 변경'); return '기존 2개 유지';
   });
-  await test("검색과 카테고리 조합", () => {
-    const manager = createManager();
-    const filter = new SkillFilter();
-    filter.setKeyword(" pY ");
-    filter.setCategory("Programming");
-    assert(names(manager.search(filter)) === "Python", "검색 결과 불일치");
-    return "Python";
+  await test('기술 선택, 변경, 닫기', () => {
+    const manager = createManager(); manager.toggle('Python'); assert(manager.selected.name === 'Python','선택 오류');
+    manager.toggle('CSS'); assert(manager.selected.name === 'CSS','변경 오류'); manager.toggle('CSS'); assert(manager.selected === null,'닫기 오류'); return 'Python → CSS → 선택 없음';
   });
-  await test("결과 없음과 초기화", () => {
-    const manager = createManager();
-    const filter = new SkillFilter();
-    filter.setKeyword("없는 기술");
-    assert(manager.search(filter).length === 0, "빈 결과 아님");
-    filter.reset();
-    assert(names(manager.search(filter)) === "Python, CSS", "초기화 실패");
-    return "0개 → 2개 복구";
+  await test('존재하지 않는 기술 선택 거부', () => {
+    const manager = createManager(); manager.toggle('CSS'); assertThrows(() => manager.toggle('invalid'));
+    assert(manager.selected.name === 'CSS','선택 변경'); return 'CSS 선택 유지';
   });
-  await test("잘못된 필터 요청 후 기존 조건 유지", () => {
-    const manager = createManager();
-    const filter = new SkillFilter();
-    filter.setCategory("Web");
-    assertThrows(() => filter.setCategory("Invalid"));
-    assert(filter.category === "Web" && names(manager.search(filter)) === "CSS", "조건 변경");
-    return "Web 조건과 CSS 결과 유지";
+  await test('빈 목록, 새 기술 추가, 선택과 번역 표시', () => {
+    const manager = new SkillManager(); const language = new LanguageManager();
+    const list = document.createElement('div'), detail = document.createElement('div'), empty = document.createElement('p'); detail.id = 'testDetail';
+    const renderer = new SkillRenderer(list,detail,empty,name=>{manager.toggle(name);renderer.render(manager,language);});
+    renderer.render(manager,language); assert(!empty.hidden && detail.hidden,'빈 목록 오류');
+    manager.add(makeSkill('Java')); renderer.render(manager,language); list.firstElementChild.click();
+    assert(!detail.hidden && detail.textContent.includes('한국어 설명'),'상세 표시 오류');
+    language.set('en'); renderer.render(manager,language); assert(detail.textContent.includes('English description') && manager.selected.name === 'Java','언어 전환 오류');
+    return '빈 목록 → Java 추가 → 상세 정보 한국어/영어 표시';
   });
-  await test("반환 목록 변경 시 원본 유지", () => {
-    const manager = createManager();
-    manager.getAll().pop();
-    assert(manager.getAll().length === 2, "원본 목록 변경");
-    return "기존 2개 유지";
+  await test('언어 저장, 잘못된 변경 거부, 복구', () => {
+    const storage = memoryStorage(); const language = new LanguageManager(storage); language.set('en');
+    assertThrows(() => language.set('fr')); assert(language.value === 'en' && new LanguageManager(storage).value === 'en','언어 상태 오류'); return '영어 유지 및 재생성 후 복구';
   });
-  await test("빈 목록과 새 기술의 화면 표시", () => {
-    const list = document.createElement("div");
-    const count = document.createElement("p");
-    const empty = document.createElement("p");
-    const select = document.createElement("select");
-    const renderer = new SkillRenderer(list, count, empty, select);
-    const manager = new SkillManager();
-    const filter = new SkillFilter();
-    renderer.renderCategories();
-    renderer.render(manager.search(filter));
-    assert(list.children.length === 0 && !empty.hidden, "빈 화면 오류");
-    manager.add(new Skill("Java", "Programming"));
-    renderer.render(manager.search(filter));
-    assert(list.textContent === "Java" && empty.hidden && count.textContent.includes("1개"), "렌더링 오류");
-    return "빈 목록 안내 → Java 표시";
+  await test('테마 변경과 언어 상태 독립', () => {
+    const storage = memoryStorage(); const theme = new ThemeManager(storage), language = new LanguageManager(storage); language.set('en'); theme.toggle();
+    assertThrows(() => theme.set('invalid')); assert(theme.value === 'dark' && new ThemeManager(storage).value === 'dark' && language.value === 'en','테마 상태 오류');
+    theme.toggle(); assert(theme.value === 'light','테마 복구 오류'); return 'dark 저장 → light 복귀, 영어 유지';
+  });
+  await test('손상된 저장값 및 저장소 차단 처리', () => {
+    const storage = memoryStorage(); storage.setItem('portfolio-oop:theme','invalid'); assert(new ThemeManager(storage).value === 'light','기본값 오류');
+    const blocked = {getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}};
+    const language = new LanguageManager(blocked); language.set('en'); assert(language.value === 'en','세션 변경 오류'); return '기본값 복구 및 저장 실패 시에도 언어 전환';
   });
   await test("복사 중복 요청 및 초기화 (모의 Clipboard)", async () => {
     const button = document.createElement("button");

@@ -6,39 +6,46 @@ class ClipboardController {
   #clipboard;
   #timer;
   #state = "idle";
+  #language;
 
-  constructor(button, link, status, clipboard = navigator.clipboard) {
+  constructor(button, link, status, clipboard = navigator.clipboard, language = new LanguageManager()) {
     this.#button = button;
     this.#link = link;
     this.#status = status;
     this.#clipboard = clipboard;
+    this.#language = language;
+    this.render();
     button.addEventListener("click", () => this.copy());
   }
 
   get state() { return this.#state; }
 
-  #setState(state, label, message) {
+  #setState(state) {
     this.#state = state;
-    this.#button.textContent = label;
-    this.#status.textContent = message;
-    this.#button.disabled = state === "pending";
+    this.render();
+  }
+
+  render() {
+    this.#button.textContent = this.#language.text(this.#state === 'idle' ? 'copy' : this.#state);
+    this.#status.textContent = ['success','failure'].includes(this.#state) ? this.#language.text(this.#state + 'Message') : '';
+    this.#button.disabled = this.#state === 'pending';
   }
 
   async copy() {
     // 복사 요청이 끝나기 전에는 중복 실행하지 않는다.
     if (this.#state === "pending") return false;
     clearTimeout(this.#timer);
-    this.#setState("pending", "복사 중...", "");
+    this.#setState("pending");
     let success = false;
     try {
       await this.#clipboard.writeText(this.#link.href);
-      this.#setState("success", "복사 완료!", "GitHub 주소가 복사되었습니다.");
+      this.#setState("success");
       success = true;
     } catch (error) {
-      this.#setState("failure", "복사 실패", "주소를 복사할 수 없습니다. 링크를 직접 복사해 주세요.");
+      this.#setState("failure");
     }
     this.#timer = setTimeout(() => {
-      this.#setState("idle", "복사", "");
+      this.#setState("idle");
     }, 2000);
     return success;
   }

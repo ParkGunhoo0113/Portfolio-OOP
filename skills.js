@@ -1,113 +1,69 @@
-// 개별 기술의 정보와 유효성 규칙을 관리한다.
+// 기술의 이름, 분류, 두 언어의 설명 및 유효성 규칙을 관리한다.
 class Skill {
-  static #categories = Object.freeze(["Programming", "Web"]);
-  #name;
-  #category;
-
-  constructor(name, category) {
-    if (typeof name !== "string" || name.trim() === "") {
-      throw new Error("기술 이름은 비워 둘 수 없습니다.");
-    }
-    if (!Skill.#categories.includes(category)) {
-      throw new Error("유효하지 않은 카테고리입니다.");
-    }
+  #name; #category; #details;
+  constructor(name, category, details) {
+    if (typeof name !== 'string' || !name.trim()) throw new Error('기술 이름은 필수입니다.');
+    if (!['programming','web'].includes(category)) throw new Error('잘못된 기술 분류');
+    if (!details || !['ko','en'].every(lang => typeof details[lang] === 'string' && details[lang].trim())) throw new Error('두 언어의 설명이 필요합니다.');
     this.#name = name.trim();
     this.#category = category;
+    this.#details = Object.freeze({ko: details.ko.trim(), en: details.en.trim()});
   }
-
-  static get categories() { return [...Skill.#categories]; }
   get name() { return this.#name; }
   get category() { return this.#category; }
-
-  matchesName(keyword) {
-    return this.#name.toLowerCase().includes(keyword.toLowerCase());
+  description(language) {
+    if (!Object.hasOwn(this.#details, language)) throw new Error('지원하지 않는 언어');
+    return this.#details[language];
   }
 }
 
-// 검색어와 카테고리 조건은 원본 기술 목록과 독립적으로 유지한다.
-class SkillFilter {
-  #keyword = "";
-  #category = "all";
-
-  get keyword() { return this.#keyword; }
-  get category() { return this.#category; }
-
-  setKeyword(keyword) {
-    if (typeof keyword !== "string") throw new Error("검색어는 문자열이어야 합니다.");
-    this.#keyword = keyword.trim();
-  }
-
-  setCategory(category) {
-    if (category !== "all" && !Skill.categories.includes(category)) {
-      throw new Error("유효하지 않은 검색 카테고리입니다.");
-    }
-    this.#category = category;
-  }
-
-  matches(skill) {
-    return skill.matchesName(this.#keyword) &&
-      (this.#category === "all" || skill.category === this.#category);
-  }
-
-  reset() {
-    this.#keyword = "";
-    this.#category = "all";
-  }
-}
-
-// 원본 목록과 중복 등록 규칙을 관리한다. 검색은 원본을 변경하지 않는다.
+// 원본 목록과 선택 상태를 관리한다. 등록 실패나 잘못된 선택은 기존 상태를 바꾸지 않는다.
 class SkillManager {
-  #skills = [];
-
-  constructor(skills = []) {
-    skills.forEach(skill => this.add(skill));
-  }
-
+  #skills = []; #selected = null;
+  constructor(skills = []) { skills.forEach(skill => this.add(skill)); }
   add(skill) {
-    if (!(skill instanceof Skill)) throw new Error("Skill 객체만 등록할 수 있습니다.");
-    if (this.#skills.some(item => item.name.toLowerCase() === skill.name.toLowerCase())) {
-      throw new Error("이미 등록된 기술입니다.");
-    }
+    if (!(skill instanceof Skill)) throw new Error('Skill 객체만 등록할 수 있습니다.');
+    if (this.#skills.some(item => item.name.toLowerCase() === skill.name.toLowerCase())) throw new Error('이미 등록된 기술입니다.');
     this.#skills.push(skill);
   }
-
   getAll() { return [...this.#skills]; }
-
-  search(filter) {
-    return this.#skills.filter(skill => filter.matches(skill));
+  get selected() { return this.#selected; }
+  toggle(name) {
+    const skill = this.#skills.find(item => item.name === name);
+    if (!skill) throw new Error('등록되지 않은 기술입니다.');
+    this.#selected = this.#selected === skill ? null : skill;
   }
 }
 
-// 객체 목록을 DOM으로 변환한다. 검색 판단이나 원본 데이터 관리는 하지 않는다.
+// 선택 상태를 버튼과 상세 영역으로 표시한다. 데이터 변경은 콜백으로 요청한다.
 class SkillRenderer {
-  #list;
-  #count;
-  #empty;
-  #categorySelect;
-
-  constructor(list, count, empty, categorySelect) {
-    this.#list = list;
-    this.#count = count;
-    this.#empty = empty;
-    this.#categorySelect = categorySelect;
+  #list; #detail; #empty; #onSelect;
+  constructor(list, detail, empty, onSelect) {
+    this.#list = list; this.#detail = detail; this.#empty = empty; this.#onSelect = onSelect;
   }
-
-  renderCategories() {
-    this.#categorySelect.replaceChildren(new Option("전체", "all"));
-    Skill.categories.forEach(category => {
-      this.#categorySelect.add(new Option(category, category));
+  render(manager, language) {
+    const skills = manager.getAll();
+    // 기존 버튼에 있던 키보드 포커스를 다시 연결한다.
+    const focused = this.#list.contains(document.activeElement) ? document.activeElement.dataset.skill : null;
+    const buttons = skills.map(skill => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.textContent = skill.name; button.dataset.skill = skill.name;
+      button.setAttribute('aria-expanded', String(manager.selected === skill));
+      button.setAttribute('aria-controls', this.#detail.id);
+      button.addEventListener('click', () => this.#onSelect(skill.name));
+      return button;
     });
-  }
-
-  render(skills) {
-    const fragment = document.createDocumentFragment();
-    skills.forEach(skill => {
-      const tag = document.createElement("span");
-      tag.textContent = skill.name;
-      fragment.appendChild(tag);
-    });
-    this.#list.replaceChildren(fragment);
+    this.#list.replaceChildren(...buttons);
+    buttons.find(button => button.dataset.skill === focused)?.focus();
     this.#empty.hidden = skills.length !== 0;
-    this.#count.textContent = `총 ${skills.length}개의 기술 스택`;
+    this.#empty.textContent = language.text('empty');
+    this.#detail.hidden = !manager.selected;
+    this.#detail.replaceChildren();
+    if (!manager.selected) return;
+    const skill = manager.selected;
+    const heading = document.createElement('h3'); heading.textContent = skill.name;
+    const category = document.createElement('p'); category.className = 'skill-category'; category.textContent = language.text(skill.category);
+    const description = document.createElement('p'); description.textContent = skill.description(language.value);
+    this.#detail.append(heading, category, description);
   }
 }

@@ -93,7 +93,7 @@ h2 {
   flex-wrap: wrap;
 }
 
-.skills span {
+.skills button {
   background: #ffffff;
   color: #000000;
   border: 1px solid #000000;
@@ -101,10 +101,11 @@ h2 {
   border-radius: 20px;
   transition: background-color 0.3s ease,
               color 0.3s ease;
-  cursor: default;
+  cursor: pointer;
+  font: inherit;
 }
 
-.skills span:hover {
+.skills button:hover, .skills button[aria-expanded="true"] {
   background: #000000;
   color: #ffffff;
 }
@@ -237,25 +238,27 @@ footer {
   }
 }
 
-/* 기술 스택 탐색 */
-.skill-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-.skill-controls input, .skill-controls select, .skill-controls button {
-  font: inherit;
-  background: #ffffff;
-  color: #000000;
-  border: 1px solid #999999;
-  border-radius: 8px;
-  padding: 8px 12px;
-}
-.skill-controls input { flex: 1 1 200px; min-width: 0; }
-.skill-controls button { cursor: pointer; }
-.skill-controls button:hover { background: #14213d; color: #ffffff; }
-.skill-controls :focus-visible { outline: 2px solid #14213d; outline-offset: 3px; }
-#skillCount { color: #555555; font-size: 14px; margin: 14px 0 0; }
-#skillEmpty { color: #555555; }
+
+/* 언어와 테마 설정 */
+header { flex-wrap: wrap; gap: 16px; }
+.preferences { display: flex; gap: 8px; flex-wrap: wrap; }
+.preferences button, .preferences select { font: inherit; font-size: 14px; border: 1px solid #b5c0d3; border-radius: 8px; padding: 6px 10px; color: #ffffff; background: #14213d; cursor: pointer; }
+.skill-hint, .skill-category { color: #555555; }
+.skill-detail { margin-top: 20px; }
+.skill-detail h3 { margin: 0; }
+.skill-detail p { margin: 8px 0 0; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid #477bb7; outline-offset: 3px; }
+/* 다크 모드: 레이아웃과 콘텐츠는 그대로 유지한다. */
+html[data-theme="dark"] { color-scheme: dark; }
+html[data-theme="dark"] body, html[data-theme="dark"] .hero,
+html[data-theme="dark"] section, html[data-theme="dark"] footer { background: #171b24; color: #f3f4f6; }
+html[data-theme="dark"] .hero span, html[data-theme="dark"] .hero p,
+html[data-theme="dark"] h2, html[data-theme="dark"] #contact a { color: #f3f4f6; }
+html[data-theme="dark"] .card { background: #222936; color: #f3f4f6; border-color: #495365; }
+html[data-theme="dark"] .skills button, html[data-theme="dark"] .copy-btn { background: #222936; color: #f3f4f6; border-color: #8b96a8; }
+html[data-theme="dark"] .skills button:hover, html[data-theme="dark"] .skills button[aria-expanded="true"], html[data-theme="dark"] .copy-btn:hover { background: #e0e7f0; color: #14213d; }
+html[data-theme="dark"] .skill-hint, html[data-theme="dark"] .skill-category { color: #b9c4d4; }
+html[data-theme="dark"] footer { border-color: #495365; }
+html[data-theme="dark"] #topBtn { background: #344b70; }
+html[data-theme="dark"] #contact a:hover { color: #b9c4d4; }
